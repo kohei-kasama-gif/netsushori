@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="熱処理記録">
+<title>熱処理記録</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic',sans-serif;background:#f5f5f0;color:#1a1a18;font-size:15px}
+.app{max-width:480px;margin:0 auto;padding:0 0 2rem}
+.header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#fff;border-bottom:0.5px solid rgba(0,0,0,0.1);position:sticky;top:0;z-index:10}
+.header h1{font-size:17px;font-weight:600}
+.btn-text{background:none;border:none;cursor:pointer;font-size:14px;color:#666;padding:4px 0}
+.screen{display:none;padding:16px}.screen.active{display:block}
+.card{background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:12px;border:0.5px solid rgba(0,0,0,0.08)}
+.field{margin-bottom:10px}.field:last-child{margin-bottom:0}
+.field label{display:block;font-size:11px;color:#888;margin-bottom:3px}
+.field input{width:100%;padding:9px 10px;border:0.5px solid rgba(0,0,0,0.2);border-radius:8px;font-size:14px;background:#fff;color:#1a1a18;-webkit-appearance:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-primary{width:100%;padding:14px;background:#1a1a18;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer}
+.btn-secondary{width:100%;padding:12px;background:transparent;color:#1a1a18;border:0.5px solid rgba(0,0,0,0.2);border-radius:10px;font-size:14px;cursor:pointer;margin-top:8px}
+.steps{display:flex;align-items:center;margin-bottom:20px;background:#fff;padding:12px 16px;border-radius:12px;border:0.5px solid rgba(0,0,0,0.08)}
+.step-item{display:flex;align-items:center;gap:5px}
+.step-num{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;transition:all 0.2s}
+.sn-pending{border:0.5px solid #ccc;color:#999;background:#fff}
+.sn-active{background:#1a1a18;color:#fff}
+.sn-done{background:#1D9E75;color:#fff}
+.step-lbl{font-size:11px;color:#999}
+.step-lbl.active{color:#1a1a18;font-weight:600}
+.step-div{flex:1;height:0.5px;background:#ddd;margin:0 4px}
+.cage-section{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;border:0.5px solid rgba(0,0,0,0.08)}
+.cage-lbl{font-size:13px;color:#888;margin-bottom:8px}
+.sub-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sub-row.single{grid-template-columns:1fr}
+.sub-btn{border:0.5px solid rgba(0,0,0,0.2);border-radius:8px;padding:11px;text-align:center;font-size:14px;font-weight:500;cursor:pointer;color:#1a1a18;background:#fff;transition:all 0.15s}
+.sub-btn.selected{border:2px solid #1D9E75;background:#EAF3DE;color:#3B6D11}
+.shoot-zone{border:1.5px dashed #ccc;border-radius:12px;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;position:relative;overflow:hidden;margin-bottom:10px;background:#fafafa}
+.shoot-zone.done{border-color:#1D9E75;border-style:solid;background:#fff}
+.shoot-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.shoot-zone img{width:100%;object-fit:contain;max-height:260px}
+.sz-icon{font-size:40px}
+.sz-lbl{font-size:15px;color:#888;font-weight:500}
+.sz-sub{font-size:12px;color:#aaa;text-align:center;padding:0 16px}
+.ocr-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;margin-bottom:10px;font-size:13px}
+.ocr-loading{background:#f0f0ec;color:#666}
+.ocr-done{background:#EAF3DE;color:#3B6D11}
+.ocr-error{background:#FCEBEB;color:#A32D2D}
+.spin{display:inline-block;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.section-lbl{font-size:11px;font-weight:600;color:#888;margin-bottom:10px;letter-spacing:0.05em}
+.ai-field{position:relative}.ai-field input{padding-right:26px}
+.ai-dot{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:7px;height:7px;border-radius:50%;background:#1D9E75}
+.auto-dot{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:7px;height:7px;border-radius:50%;background:#378ADD}
+.ch-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:6px}
+.ch-box{border:0.5px solid rgba(0,0,0,0.12);border-radius:8px;padding:8px;background:#fafafa;text-align:center}
+.ch-box.has-val{background:#fff;border-color:#1D9E75}
+.ch-lbl{font-size:10px;color:#888;margin-bottom:3px;font-weight:600}
+.ch-box input{width:100%;border:none;background:transparent;font-size:16px;font-weight:600;color:#1a1a18;padding:0;text-align:center;-webkit-appearance:none}
+.ch-unit{font-size:10px;color:#aaa;margin-top:2px}
+.sel-badge{display:flex;align-items:center;gap:8px;background:#f0f0ec;border-radius:10px;padding:9px 14px;margin-bottom:14px;font-size:14px}
+.legend{display:flex;gap:14px;font-size:12px;color:#888;margin-bottom:12px;flex-wrap:wrap}
+.ldot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:3px;vertical-align:middle}
+.rec-card{background:#fff;border-radius:12px;padding:13px 15px;margin-bottom:10px;cursor:pointer;border:0.5px solid rgba(0,0,0,0.08)}
+.rc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.rc-thumb{width:56px;height:44px;object-fit:cover;border-radius:6px;flex-shrink:0}
+.rc-title{font-size:15px;font-weight:600}
+.rc-date{font-size:12px;color:#888;margin-top:2px}
+.rc-meta{font-size:12px;color:#888;margin-top:7px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:99px;font-weight:500}
+.badge-ok{background:#EAF3DE;color:#3B6D11}
+.badge-ng{background:#FCEBEB;color:#A32D2D}
+.badge-gray{background:#f0f0ec;color:#666}
+.ch-summary{font-size:11px;color:#888;margin-top:6px;display:flex;gap:5px;flex-wrap:wrap}
+.ch-pill{background:#f0f0ec;border-radius:4px;padding:2px 6px}
+.tbl-wrap{overflow-x:auto;background:#fff;border-radius:12px;border:0.5px solid rgba(0,0,0,0.08)}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:700px}
+.tbl th{background:#f5f5f0;padding:9px 10px;text-align:left;font-size:11px;font-weight:600;color:#888;border-bottom:0.5px solid rgba(0,0,0,0.1);white-space:nowrap}
+.tbl td{padding:9px 10px;border-bottom:0.5px solid rgba(0,0,0,0.06);vertical-align:middle;white-space:nowrap}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:#fafafa;cursor:pointer}
+.tab-bar{display:flex;background:#fff;border-bottom:0.5px solid rgba(0,0,0,0.1);position:sticky;top:53px;z-index:9}
+.tab{flex:1;padding:11px;text-align:center;font-size:14px;cursor:pointer;color:#888;border-bottom:2px solid transparent;background:none;border-top:none;border-left:none;border-right:none}
+.tab.active{color:#1a1a18;border-bottom-color:#1a1a18;font-weight:600}
+.search-bar{margin-bottom:12px}
+.search-bar input{width:100%;padding:10px 12px;border:0.5px solid rgba(0,0,0,0.15);border-radius:10px;font-size:14px;background:#fff;color:#1a1a18;-webkit-appearance:none}
+.no-data{text-align:center;padding:3rem 0;color:#aaa;font-size:14px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat-box{background:#fff;border-radius:10px;padding:14px;border:0.5px solid rgba(0,0,0,0.08)}
+.stat-box .sv{font-size:24px;font-weight:700}
+.stat-box .sl{font-size:12px;color:#888;margin-top:3px}
+.detail-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:0.5px solid rgba(0,0,0,0.08);font-size:14px}
+.detail-row:last-child{border-bottom:none}
+.detail-label{color:#888;font-size:13px}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="header">
+  <h1 id="page-title">熱処理記録</h1>
+  <button class="btn-text" id="header-btn" onclick="goDB()">記録一覧 →</button>
+</div>
+
+<!-- 撮影・記録画面 -->
+<div class="screen active" id="sc-shoot">
+  <div class="steps">
+    <div class="step-item"><div class="step-num sn-active" id="sn1">1</div><span class="step-lbl active" id="sl1">カゴ</span></div>
+    <div class="step-div"></div>
+    <div class="step-item"><div class="step-num sn-pending" id="sn2">2</div><span class="step-lbl" id="sl2">撮影</span></div>
+    <div class="step-div"></div>
+    <div class="step-item"><div class="step-num sn-pending" id="sn3">3</div><span class="step-lbl" id="sl3">確認</span></div>
+  </div>
+
+  <!-- STEP1 カゴ選択 -->
+  <div id="step1">
+    <p style="font-size:14px;color:#888;margin-bottom:14px">カゴの配置を選択してください</p>
+    <div class="cage-section">
+      <div class="cage-lbl">小カゴ1個</div>
+      <svg width="100%" viewBox="0 0 320 160" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#378ADD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+        <line x1="100" y1="80" x2="60" y2="80" stroke="#378ADD" stroke-width="2.5" marker-end="url(#a1)"/>
+        <rect x="104" y="10" width="140" height="140" rx="6" fill="none" stroke="#E24B4A" stroke-width="2.5"/>
+        <rect x="112" y="18" width="52" height="124" rx="4" fill="#5B8DD9" opacity="0.85"/>
+      </svg>
+      <div class="sub-row single"><div class="sub-btn" id="btn-A" onclick="pick('A')">手前のみ</div></div>
+    </div>
+    <div class="cage-section">
+      <div class="cage-lbl">小カゴ2個</div>
+      <svg width="100%" viewBox="0 0 320 160" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#378ADD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+        <line x1="100" y1="80" x2="60" y2="80" stroke="#378ADD" stroke-width="2.5" marker-end="url(#a2)"/>
+        <rect x="104" y="10" width="140" height="140" rx="6" fill="none" stroke="#E24B4A" stroke-width="2.5"/>
+        <rect x="112" y="18" width="52" height="124" rx="4" fill="#5B8DD9" opacity="0.85"/>
+        <rect x="184" y="18" width="52" height="124" rx="4" fill="#5B8DD9" opacity="0.85"/>
+        <text x="138" y="86" font-size="14" fill="white" text-anchor="middle" font-family="sans-serif">手前</text>
+        <text x="210" y="86" font-size="14" fill="white" text-anchor="middle" font-family="sans-serif">奥</text>
+      </svg>
+      <div class="sub-row">
+        <div class="sub-btn" id="btn-B-front" onclick="pick('B-front')">◀ 手前</div>
+        <div class="sub-btn" id="btn-B-back" onclick="pick('B-back')">奥 ▶</div>
+      </div>
+    </div>
+    <div class="cage-section">
+      <div class="cage-lbl">大カゴ1個</div>
+      <svg width="100%" viewBox="0 0 320 160" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#378ADD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+        <line x1="100" y1="80" x2="60" y2="80" stroke="#378ADD" stroke-width="2.5" marker-end="url(#a3)"/>
+        <rect x="104" y="10" width="140" height="140" rx="6" fill="none" stroke="#E24B4A" stroke-width="2.5"/>
+        <rect x="112" y="18" width="124" height="124" rx="4" fill="#5B8DD9" opacity="0.85"/>
+      </svg>
+      <div class="sub-row">
+        <div class="sub-btn" id="btn-C-1" onclick="pick('C-1')">1段</div>
+        <div class="sub-btn" id="btn-C-2" onclick="pick('C-2')">2段</div>
+      </div>
+    </div>
+    <button class="btn-primary" id="cage-next-btn" onclick="confirmCage()" style="display:none;margin-top:4px">次へ → 撮影する</button>
+  </div>
+
+  <!-- STEP2 撮影 -->
+  <div id="step2" style="display:none">
+    <div id="badge-step2"></div>
+    <div class="shoot-zone" id="zone1">
+      <input type="file" id="file1" accept="image/*" capture="environment" onchange="onPhoto(this)">
+      <div class="sz-icon">📷</div>
+      <span class="sz-lbl" id="z1lbl">タップして撮影</span>
+      <span class="sz-sub" id="z1sub">炉番号・現品票・温度記録計が写るように</span>
+      <img id="prev1" style="display:none" alt="記録写真">
+    </div>
+    <div id="ocr-bar" style="display:none"></div>
+  </div>
+
+  <!-- STEP3 確認 -->
+  <div id="step3" style="display:none">
+    <div id="badge-step3"></div>
+    <div class="legend">
+      <span><span class="ldot" style="background:#1D9E75"></span>AI読み取り</span>
+      <span><span class="ldot" style="background:#378ADD"></span>撮影日時から自動取得</span>
+    </div>
+    <div class="card">
+      <div class="section-lbl">炉・現品票情報</div>
+      <div class="row2">
+        <div class="field ai-field"><label>炉番号</label><input type="text" id="c-furnace"><span class="ai-dot"></span></div>
+        <div class="field ai-field"><label>担当者</label><input type="text" id="c-op"><span class="ai-dot"></span></div>
+      </div>
+      <div class="row2">
+        <div class="field ai-field"><label>社名</label><input type="text" id="c-customer"><span class="ai-dot"></span></div>
+        <div class="field ai-field"><label>品番</label><input type="text" id="c-pno"><span class="ai-dot"></span></div>
+      </div>
+      <div class="field ai-field"><label>品名</label><input type="text" id="c-pname"><span class="ai-dot"></span></div>
+      <div class="row2">
+        <div class="field ai-field"><label>ロットNo</label><input type="text" id="c-lot"><span class="ai-dot"></span></div>
+        <div class="field ai-field"><label>箱No</label><input type="text" id="c-box"><span class="ai-dot"></span></div>
+      </div>
+      <div class="row2">
+        <div class="field ai-field"><label>生産数</label><input type="number" id="c-qty"><span class="ai-dot"></span></div>
+        <div class="field ai-field"><label>材質</label><input type="text" id="c-mat"><span class="ai-dot"></span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-lbl">熱処理条件</div>
+      <div class="row2">
+        <div class="field ai-field"><label>設定温度 (℃)</label><input type="number" id="c-tset"><span class="ai-dot"></span></div>
+        <div class="field ai-field"><label>保持時間 (分)</label><input type="number" id="c-dur"><span class="ai-dot"></span></div>
+      </div>
+      <div class="row2">
+        <div class="field" style="position:relative"><label>撮影日</label><input type="date" id="c-pdate"><span class="auto-dot"></span></div>
+        <div class="field" style="position:relative"><label>撮影時刻</label><input type="text" id="c-time"><span class="auto-dot"></span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div class="section-lbl" style="margin-bottom:0">温度記録計 — チャンネル別実測温度</div>
+        <div id="temp-judge" style="display:none"></div>
+      </div>
+      <div class="ch-grid" id="ch-grid"></div>
+    </div>
+    <div id="temp-alert" style="display:none;background:#FCEBEB;color:#A32D2D;border-radius:10px;padding:12px 14px;margin-bottom:10px;font-size:14px;line-height:1.5"></div>
+    <button class="btn-primary" onclick="saveRecord()">💾 保存する</button>
+    <button class="btn-secondary" onclick="resetAll()">↺ 最初からやり直す</button>
+  </div>
+</div>
+
+<!-- 一覧・統計・出力 -->
+<div class="screen" id="sc-db">
+  <div class="tab-bar">
+    <button class="tab active" onclick="dbTab('list')">一覧</button>
+    <button class="tab" onclick="dbTab('stats')">統計</button>
+    <button class="tab" onclick="dbTab('export')">CSV出力</button>
+  </div>
+  <div id="db-list">
+    <div class="search-bar"><input type="text" id="search-q" placeholder="品番・品名・社名・ロットで検索..." oninput="renderList()"></div>
+    <div id="record-list"></div>
+  </div>
+  <div id="db-stats" style="display:none">
+    <div class="stat-grid" id="stat-grid"></div>
+    <div id="stat-charts"></div>
+  </div>
+  <div id="db-export" style="display:none">
+    <div class="card">
+      <p style="font-size:14px;color:#888;margin-bottom:14px">炉・カゴ配置・CHごとの温度も含めてCSV出力されます。</p>
+      <div class="row2">
+        <div class="field"><label>開始日</label><input type="date" id="ex-from"></div>
+        <div class="field"><label>終了日</label><input type="date" id="ex-to"></div>
+      </div>
+      <button class="btn-primary" onclick="exportCSV()">⬇ CSVをダウンロード</button>
+    </div>
+  </div>
+</div>
+
+<!-- 詳細 -->
+<div class="screen" id="sc-detail">
+  <div id="detail-content"></div>
+</div>
+
+</div>
+<script>
+const CAGE_LABELS={'A':'小カゴ1個 — 手前','B-front':'小カゴ2個 — 手前','B-back':'小カゴ2個 — 奥','C-1':'大カゴ1個 — 1段','C-2':'大カゴ1個 — 2段'};
+const ALL_BTNS=['btn-A','btn-B-front','btn-B-back','btn-C-1','btn-C-2'];
+let records=JSON.parse(localStorage.getItem('ht_app')||'[]');
+let photo=null,ocrData={},shootDT=null,selCage=null;
+
+function today(){return new Date().toISOString().split('T')[0]}
+function nowDT(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1).toString().padStart(2,'0')+'-'+d.getDate().toString().padStart(2,'0')+' '+d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const btn=document.getElementById('header-btn');
+  const title=document.getElementById('page-title');
+  if(id==='sc-shoot'){title.textContent='熱処理記録';btn.textContent='記録一覧 →';btn.onclick=goDB;}
+  else if(id==='sc-db'){title.textContent='記録データベース';btn.textContent='← 記録する';btn.onclick=()=>showScreen('sc-shoot');}
+  else if(id==='sc-detail'){title.textContent='記録詳細';btn.textContent='← 戻る';btn.onclick=()=>showScreen('sc-db');}
+  window.scrollTo(0,0);
+}
+
+function goDB(){renderList();renderStats();showScreen('sc-db');}
+function makeBadge(t){return `<div class="sel-badge"><span style="color:#1D9E75;font-size:16px">✓</span><span style="font-weight:600">${t}</span></div>`;}
+
+function setStep(n){
+  for(let i=1;i<=3;i++){
+    const sn=document.getElementById('sn'+i),sl=document.getElementById('sl'+i);
+    if(i<n){sn.className='step-num sn-done';sn.textContent='✓';}
+    else if(i===n){sn.className='step-num sn-active';sn.textContent=i;sl.className='step-lbl active';}
+    else{sn.className='step-num sn-pending';sn.textContent=i;sl.className='step-lbl';}
+  }
+}
+
+function pick(key){
+  selCage=key;
+  ALL_BTNS.forEach(id=>document.getElementById(id).classList.remove('selected'));
+  document.getElementById('btn-'+key).classList.add('selected');
+  document.getElementById('cage-next-btn').style.display='block';
+}
+
+function confirmCage(){
+  if(!selCage)return;
+  document.getElementById('badge-step2').innerHTML=makeBadge(CAGE_LABELS[selCage]);
+  document.getElementById('step2').style.display='block';
+  setStep(2);
+  document.getElementById('step2').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function setOCR(type,msg){
+  const el=document.getElementById('ocr-bar');el.style.display='flex';
+  el.className='ocr-bar ocr-'+type;
+  el.innerHTML={loading:'<span class="spin">⟳</span>',done:'✓',error:'⚠'}[type]+' '+msg;
+}
+
+async function getPhotoDateTime(file){
+  const pad=n=>n.toString().padStart(2,'0');const now=new Date();
+  const def={date:`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`,time:`${pad(now.getHours())}:${pad(now.getMinutes())}`};
+  return new Promise(resolve=>{
+    const reader=new FileReader();
+    reader.onload=e=>{
+      try{
+        const view=new DataView(e.target.result);
+        if(view.getUint16(0)===0xFFD8){
+          let offset=2;
+          while(offset<view.byteLength-2){
+            const marker=view.getUint16(offset);
+            if(marker===0xFFE1){
+              const eo=offset+10;const isLE=view.getUint16(eo)===0x4949;
+              const ifd=eo+view.getUint32(eo+4,isLE);const num=view.getUint16(ifd,isLE);
+              for(let i=0;i<num;i++){
+                const ep=ifd+2+i*12;const tag=view.getUint16(ep,isLE);
+                if(tag===0x9003||tag===0x0132){
+                  const vp=eo+view.getUint32(ep+8,isLE);let s='';
+                  for(let j=0;j<19;j++)s+=String.fromCharCode(view.getUint8(vp+j));
+                  const m=s.match(/(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2})/);
+                  resolve(m?{date:`${m[1]}-${m[2]}-${m[3]}`,time:`${m[4]}:${m[5]}`}:def);return;
+                }
+              }
+            }
+            offset+=2+view.getUint16(offset+2);if(offset>65536)break;
+          }
+        }
+      }catch(e){}
+      resolve(def);
+    };
+    reader.onerror=()=>resolve(def);
+    reader.readAsArrayBuffer(file.slice(0,65536));
+  });
+}
+
+async function onPhoto(input){
+  const file=input.files[0];if(!file)return;
+  shootDT=await getPhotoDateTime(file);
+  const reader=new FileReader();
+  reader.onload=async e=>{
+    photo=e.target.result;
+    const z=document.getElementById('zone1');z.classList.add('done');
+    document.getElementById('z1lbl').textContent='読み取り中...';
+    document.getElementById('z1sub').style.display='none';
+    document.getElementById('prev1').src=photo;
+    document.getElementById('prev1').style.display='block';
+    setOCR('loading','現品票・炉番号・温度記録計を読み取り中...');
+    try{
+      const b64=photo.split(',')[1],mime=photo.split(';')[0].split(':')[1];
+      const resp=await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          model:'claude-sonnet-4-20250514',
+          max_tokens:1500,
+          messages:[{role:'user',content:[
+            {type:'image',source:{type:'base64',media_type:mime,data:b64}},
+            {type:'text',text:`この画像は熱処理工場で撮影されたもので、炉のコントロールパネル・現品票・温度記録計がすべて1枚に写っています。
+以下のJSONのみを返してください。読み取れない値はnull。説明文・コードブロック不要。
+{"furnace":"炉番号（パネル上部のラベルから、例：バッチ炉-2号機）","customer":"社名","product_no":"品番","product_name":"品名","lot_no":"ロットNo","box_no":"箱No","qty":"生産数（数値のみ）","material":"材質","operator":"熱処理担当者名（スタンプ・印鑑から）","temp_set":"設定温度（数値のみ）","duration_min":"保持時間（分、数値のみ）","ch1":数値,"ch2":数値,"ch3":数値,"ch4":数値,"ch5":数値,"ch6":数値,"ch7":数値,"ch8":数値,"ch9":数値,"ch10":数値}`}
+          ]}]
+        })
+      });
+      const d=await resp.json();
+      ocrData=JSON.parse(d.content.map(c=>c.text||'').join('').replace(/```json|```/g,'').trim());
+      setOCR('done','読み取り完了 — 内容を確認して保存してください');
+    }catch(err){
+      ocrData={};
+      setOCR('error','読み取り失敗。確認画面で手動入力できます。');
+    }
+    buildConfirm();
+    document.getElementById('badge-step3').innerHTML=makeBadge((ocrData.furnace||'炉番号未取得')+' ／ '+CAGE_LABELS[selCage]);
+    document.getElementById('step3').style.display='block';
+    setStep(3);
+    document.getElementById('step3').scrollIntoView({behavior:'smooth',block:'start'});
+  };
+  reader.readAsDataURL(file);
+}
+
+function buildConfirm(){
+  const d=ocrData;
+  const set=(id,v)=>{const el=document.getElementById(id);if(el&&v!=null)el.value=v;};
+  set('c-furnace',d.furnace);set('c-customer',d.customer);set('c-pno',d.product_no);
+  set('c-pname',d.product_name);set('c-lot',d.lot_no);set('c-box',d.box_no);
+  set('c-qty',d.qty);set('c-mat',d.material);set('c-op',d.operator);
+  set('c-tset',d.temp_set);set('c-dur',d.duration_min);
+  if(shootDT){set('c-pdate',shootDT.date);set('c-time',shootDT.time);}
+  const grid=document.getElementById('ch-grid');
+  // 表示順：左列CH1/CH4、中列CH2/CH5、右列CH3/CH6
+  const orderedKeys=['ch1','ch2','ch3','ch4','ch5','ch6'];
+  const extraKeys=['ch7','ch8','ch9','ch10'].filter(k=>d[k]!=null);
+  const shown=[...orderedKeys,...extraKeys];
+  grid.innerHTML=shown.map(k=>{
+    const val=d[k];const num=k.replace('ch','');
+    return `<div class="ch-box${val!=null?' has-val':''}"><div class="ch-lbl">CH${num}</div><input type="number" id="c-${k}" value="${val!=null?val:''}" placeholder="—" step="0.01" inputmode="decimal" oninput="updateJudge()"><div class="ch-unit">℃</div></div>`;
+  }).join('');
+  // 設定温度が変わった時も再判定
+  const tsetEl=document.getElementById('c-tset');
+  if(tsetEl) tsetEl.addEventListener('input',updateJudge);
+  updateJudge();
+}
+
+function updateJudge(){
+  const tset=parseFloat(document.getElementById('c-tset').value)||null;
+  const judge=document.getElementById('temp-judge');
+  const alertEl=document.getElementById('temp-alert');
+  if(!judge)return;
+  if(!tset){judge.style.display='none';return;}
+  const channels={};
+  for(let i=1;i<=10;i++){const val=parseFloat(v('c-ch'+i));if(!isNaN(val))channels['ch'+i]=val;}
+  const vals=Object.values(channels);
+  if(!vals.length){judge.style.display='none';return;}
+  const ngChs=Object.entries(channels).filter(([,val])=>Math.abs(val-tset)>5);
+  judge.style.display='block';
+  if(ngChs.length===0){
+    judge.innerHTML=`<span class="badge badge-ok" style="font-size:13px;padding:5px 12px">✓ OK</span>`;
+    alertEl.style.display='none';
+  } else {
+    judge.innerHTML=`<span class="badge badge-ng" style="font-size:13px;padding:5px 12px">⚠ NG</span>`;
+    const detail=ngChs.map(([k,val])=>`${k.toUpperCase()}: ${val}℃（差異 ${(val-tset>0?'+':'')}${(val-tset).toFixed(2)}℃）`).join('、');
+    alertEl.style.display='block';
+    alertEl.innerHTML=`⚠ 温度異常のため保存できません。<br>設定温度 ${tset}℃ に対して ±5℃ を超えているCHがあります。<br><small style="opacity:0.8">${detail}</small>`;
+  }
+}
+
+function v(id){const el=document.getElementById(id);return el?el.value:'';}
+
+function saveRecord(){
+  const tset=parseFloat(v('c-tset'))||null;
+  const channels={};
+  for(let i=1;i<=10;i++){const val=parseFloat(v('c-ch'+i));if(!isNaN(val))channels['ch'+i]=val;}
+  const vals=Object.values(channels);let ok=null;
+
+  // ±5℃チェック
+  const alertEl=document.getElementById('temp-alert');
+  if(tset&&vals.length){
+    const ngChs=Object.entries(channels).filter(([,v])=>Math.abs(v-tset)>5);
+    if(ngChs.length>0){
+      const detail=ngChs.map(([k,v])=>`${k.toUpperCase()}: ${v}℃（差異 ${(v-tset>0?'+':'')}${(v-tset).toFixed(2)}℃）`).join('、');
+      alertEl.style.display='block';
+      alertEl.innerHTML=`⚠ 温度異常のため保存できません。<br>設定温度 ${tset}℃ に対して ±5℃ を超えているCHがあります。<br><small style="opacity:0.8">${detail}</small>`;
+      alertEl.scrollIntoView({behavior:'smooth',block:'nearest'});
+      return;
+    }
+    ok=true;
+  }
+  alertEl.style.display='none';
+  const rec={id:Date.now(),saved_at:nowDT(),process_date:v('c-pdate')||today(),work_time:v('c-time'),
+    furnace:v('c-furnace'),cage_label:CAGE_LABELS[selCage]||selCage,
+    customer:v('c-customer'),product_no:v('c-pno'),product_name:v('c-pname'),
+    lot_no:v('c-lot'),box_no:v('c-box'),qty:v('c-qty'),material:v('c-mat'),operator:v('c-op'),
+    temp_set:tset,duration:v('c-dur'),channels,ok,photo};
+  records.unshift(rec);
+  localStorage.setItem('ht_app',JSON.stringify(records));
+  resetAll();
+  document.getElementById('z1lbl').textContent='✓ 保存完了！タップして次の撮影';
+  document.getElementById('zone1').style.borderColor='#1D9E75';
+  setTimeout(()=>{document.getElementById('z1lbl').textContent='タップして撮影';document.getElementById('zone1').style.borderColor='';},3000);
+}
+
+function resetAll(){
+  selCage=null;photo=null;ocrData={};shootDT=null;
+  ALL_BTNS.forEach(id=>document.getElementById(id).classList.remove('selected'));
+  document.getElementById('cage-next-btn').style.display='none';
+  ['step2','step3'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('ocr-bar').style.display='none';
+  document.getElementById('prev1').src='';document.getElementById('prev1').style.display='none';
+  document.getElementById('zone1').classList.remove('done');
+  document.getElementById('z1lbl').textContent='タップして撮影';
+  document.getElementById('z1sub').style.display='';
+  document.getElementById('file1').value='';
+  document.getElementById('ch-grid').innerHTML='';
+  ['badge-step2','badge-step3'].forEach(id=>document.getElementById(id).innerHTML='');
+  setStep(1);window.scrollTo(0,0);
+}
+
+function renderList(){
+  const q=(document.getElementById('search-q')||{}).value||'';
+  const el=document.getElementById('record-list');
+  let data=records;
+  if(q){const lq=q.toLowerCase();data=data.filter(r=>[r.product_no,r.product_name,r.customer,r.lot_no,r.furnace].join(' ').toLowerCase().includes(lq));}
+  if(!data.length){el.innerHTML=`<div class="no-data">${q?'該当なし':'まだ記録がありません'}</div>`;return;}
+  const chKeys=['ch1','ch2','ch3','ch4','ch5','ch6'];
+  el.innerHTML=`<div class="tbl-wrap"><table class="tbl">
+    <thead><tr>
+      <th>日付</th><th>時刻</th><th>炉番号</th><th>品番</th><th>品名</th>
+      <th>社名</th><th>カゴ</th><th>設定℃</th>
+      <th>CH1</th><th>CH2</th><th>CH3</th><th>CH4</th><th>CH5</th><th>CH6</th>
+      <th>判定</th>
+    </tr></thead>
+    <tbody>
+    ${data.map(r=>{
+      const chs=r.channels||{};
+      const okBadge=r.ok===null?'':r.ok?`<span class="badge badge-ok">OK</span>`:`<span class="badge badge-ng">NG</span>`;
+      return `<tr onclick="showDetail(${r.id})">
+        <td>${r.process_date||'—'}</td>
+        <td>${r.work_time||'—'}</td>
+        <td>${r.furnace||'—'}</td>
+        <td style="font-weight:600">${r.product_no||'—'}</td>
+        <td>${r.product_name||'—'}</td>
+        <td>${r.customer||'—'}</td>
+        <td>${r.cage_label||'—'}</td>
+        <td>${r.temp_set?r.temp_set+'℃':'—'}</td>
+        ${chKeys.map(k=>`<td>${chs[k]!=null?chs[k]+'℃':'—'}</td>`).join('')}
+        <td>${okBadge}</td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  </table></div>`;
+}
+
+function renderStats(){
+  const total=records.length;
+  if(!total){document.getElementById('stat-grid').innerHTML='';document.getElementById('stat-charts').innerHTML='<div class="no-data">データが蓄積されると統計が表示されます</div>';return;}
+  const thisMonth=records.filter(r=>r.process_date&&r.process_date.startsWith(today().slice(0,7))).length;
+  const ng=records.filter(r=>r.ok===false).length;
+  const custs=new Set(records.map(r=>r.customer).filter(Boolean)).size;
+  document.getElementById('stat-grid').innerHTML=`
+    <div class="stat-box"><div class="sv">${total}</div><div class="sl">総記録件数</div></div>
+    <div class="stat-box"><div class="sv">${thisMonth}</div><div class="sl">今月の件数</div></div>
+    <div class="stat-box"><div class="sv">${ng}</div><div class="sl">要確認件数</div></div>
+    <div class="stat-box"><div class="sv">${custs}</div><div class="sl">取引先数</div></div>`;
+  const furnMap={},cageMap={},custMap={};
+  records.forEach(r=>{if(r.furnace)furnMap[r.furnace]=(furnMap[r.furnace]||0)+1;if(r.cage_label)cageMap[r.cage_label]=(cageMap[r.cage_label]||0)+1;if(r.customer)custMap[r.customer]=(custMap[r.customer]||0)+1;});
+  const brow=(l,n,t,c)=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span style="font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l}</span><div style="width:80px;background:#f0f0ec;border-radius:99px;height:6px;overflow:hidden;flex-shrink:0"><div style="height:6px;border-radius:99px;background:${c};width:${Math.round(n/t*100)}%"></div></div><span style="font-size:12px;color:#888;min-width:20px;text-align:right">${n}</span></div>`;
+  let html='';
+  if(Object.keys(furnMap).length)html+=`<div class="card"><p style="font-size:13px;font-weight:600;margin-bottom:12px">炉別件数</p>${Object.entries(furnMap).sort((a,b)=>b[1]-a[1]).map(([l,n])=>brow(l,n,total,'#378ADD')).join('')}</div>`;
+  if(Object.keys(cageMap).length)html+=`<div class="card"><p style="font-size:13px;font-weight:600;margin-bottom:12px">カゴ配置別件数</p>${Object.entries(cageMap).sort((a,b)=>b[1]-a[1]).map(([l,n])=>brow(l,n,total,'#5B8DD9')).join('')}</div>`;
+  if(Object.keys(custMap).length)html+=`<div class="card"><p style="font-size:13px;font-weight:600;margin-bottom:12px">取引先別件数</p>${Object.entries(custMap).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([l,n])=>brow(l,n,total,'#1D9E75')).join('')}</div>`;
+  document.getElementById('stat-charts').innerHTML=html;
+}
+
+function showDetail(id){
+  const r=records.find(x=>x.id===id);if(!r)return;
+  const chs=r.channels||{};
+  const chRows=Object.entries(chs).filter(([,v])=>v!=null).map(([k,v])=>`<div class="detail-row"><span class="detail-label">${k.toUpperCase()}</span><span style="font-weight:600">${v}℃</span></div>`).join('');
+  document.getElementById('detail-content').innerHTML=`
+    ${r.photo?`<img style="width:100%;border-radius:12px;margin-bottom:14px" src="${r.photo}" alt="記録写真">`:''}
+    <div class="card">
+      ${r.furnace||r.cage_label?`<div style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap">${r.furnace?`<span class="badge badge-gray">${r.furnace}</span>`:''} ${r.cage_label?`<span class="badge badge-gray">${r.cage_label}</span>`:''}</div>`:''}
+      ${r.ok!==null?`<div style="margin-bottom:12px"><span class="badge ${r.ok?'badge-ok':'badge-ng'}" style="font-size:13px;padding:5px 14px">${r.ok?'✓ 温度OK':'⚠ 要確認'}</span></div>`:''}
+      ${[['品番',r.product_no],['品名',r.product_name],['社名',r.customer],['ロットNo',r.lot_no],['箱No',r.box_no],['生産数',r.qty?r.qty+'個':''],['材質',r.material],['担当者',r.operator],['設定温度',r.temp_set?r.temp_set+'℃':''],['保持時間',r.duration?r.duration+'分':''],['作業時刻',r.work_time],['実施日',r.process_date],['保存日時',r.saved_at]].filter(([,v])=>v).map(([l,v])=>`<div class="detail-row"><span class="detail-label">${l}</span><span>${v}</span></div>`).join('')}
+    </div>
+    ${chRows?`<div class="card"><p style="font-size:13px;font-weight:600;margin-bottom:12px">チャンネル別温度</p>${chRows}</div>`:''}
+    <button class="btn-secondary" style="color:#A32D2D;margin-top:8px" onclick="deleteRecord(${r.id})">🗑 この記録を削除</button>`;
+  showScreen('sc-detail');
+}
+
+function deleteRecord(id){
+  if(!confirm('この記録を削除しますか？'))return;
+  records=records.filter(r=>r.id!==id);
+  localStorage.setItem('ht_app',JSON.stringify(records));
+  showScreen('sc-db');renderList();
+}
+
+function dbTab(tab){
+  document.querySelectorAll('.tab-bar .tab').forEach((t,i)=>t.classList.toggle('active',['list','stats','export'][i]===tab));
+  ['db-list','db-stats','db-export'].forEach((id,i)=>document.getElementById(id).style.display=['list','stats','export'][i]===tab?'block':'none');
+  if(tab==='stats')renderStats();
+}
+
+function exportCSV(){
+  const from=document.getElementById('ex-from').value,to=document.getElementById('ex-to').value;
+  let data=records;
+  if(from)data=data.filter(r=>r.process_date>=from);
+  if(to)data=data.filter(r=>r.process_date<=to);
+  if(!data.length){alert('該当する記録がありません。');return;}
+  const chKeys=['ch1','ch2','ch3','ch4','ch5','ch6','ch7','ch8','ch9','ch10'];
+  const header=['実施日','作業時刻','炉番号','カゴ配置','社名','品番','品名','ロットNo','箱No','生産数','材質','担当者','設定温度(℃)','保持時間(分)','判定',...chKeys.map(k=>k.toUpperCase()+'(℃)'),'保存日時'];
+  const rows=data.map(r=>[r.process_date,r.work_time,r.furnace,r.cage_label,r.customer,r.product_no,r.product_name,r.lot_no,r.box_no,r.qty,r.material,r.operator,r.temp_set,r.duration,r.ok===null?'':r.ok?'OK':'要確認',...chKeys.map(k=>(r.channels||{})[k]??''),r.saved_at].map(v=>`"${(v==null?'':v).toString().replace(/"/g,'""')}"`).join(','));
+  const csv='\uFEFF'+[header.join(','),...rows].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));a.download=`熱処理記録_${today()}.csv`;a.click();
+}
+</script>
+</body>
+</html>
